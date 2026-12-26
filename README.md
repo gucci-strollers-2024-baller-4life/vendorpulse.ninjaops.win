@@ -99,11 +99,19 @@ npm run preview
 
 ## Deployment
 
-Current static hosting: Render, auto-deploying from `main`. Build command: `npm install && npm run build`; publish directory: `dist`.
+Current static host: [vendorpulse-a11l.onrender.com](https://vendorpulse-a11l.onrender.com). Render service `vendorpulse` deploys from `main` with `npm install && npm run build` and publishes `dist`.
 
-Hourly monitor command: `npm run audit:sources`. Configure it as a Render Cron Job with schedule `0 * * * *` and server-side `SUPABASE_URL` / `SOURCE_WATCH_CRON_SECRET` environment variables after Supabase is connected.
+Production hostname target: **https://vendorpulse.ninjaops.win**
 
-The custom hostname is not yet attached. Preserve the apex `ninjaops.win` website; only route `vendorpulse.ninjaops.win` to this application after provider DNS instructions are confirmed.
+The custom hostname is not yet verified. Add `vendorpulse.ninjaops.win` in the Render service's Settings → Custom Domains, then configure a DNS CNAME:
+
+- Name: `vendorpulse`
+- Target: `vendorpulse-a11l.onrender.com`
+- Initial Cloudflare proxy mode: DNS only until Render verifies the hostname and issues TLS.
+
+Do not change the `ninjaops.win` apex or any unrelated DNS records. Follow [the full Render + DNS launch handoff](docs/DEPLOYMENT_HANDOFF.md).
+
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as build-time variables in the Render static site's Environment settings. Keep service-role and cron secrets server-side as described in [Supabase setup](docs/SUPABASE_SETUP.md).
 
 ## License
 

@@ -18,7 +18,7 @@ VendorPulse uses Supabase Auth + Postgres with row-level security (RLS). The bro
    - `OPENAI_API_KEY`: optional; only used to summarize source changes. Without it, hash/status monitoring still works.
    - `OPENAI_MODEL`: optional model name, default `gpt-4.1-mini`.
 7. Configure hourly scheduling to call `POST /functions/v1/source-watch` with the `x-cron-secret` header. The repository includes `npm run audit:sources` for a Render Cron Job; set `SUPABASE_URL` and `SOURCE_WATCH_CRON_SECRET` in the cron service's server-side environment.
-8. Set only these public values on the Render static site, then redeploy:
+8. Set only these public values on the Render static site's Environment settings, then redeploy:
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
 
@@ -32,4 +32,4 @@ VendorPulse uses Supabase Auth + Postgres with row-level security (RLS). The bro
 - Do not store API keys or service-role credentials in GitHub files or frontend environment variables.
 
 ## Current limitation
-This repository contains the database migration and Edge Function source code, but they are not live until a Supabase project is connected, the migration and function are deployed, and Render receives the public project URL/anon key. Real vendor records must be sourced and reviewed; the application intentionally ships with no fabricated companies.
+This repository contains the database migration and Edge Function source code, but they are not live until a Supabase project is connected, the migration and function are deployed, and the Render static site receives the public project URL/anon key at build time. Real vendor records must be sourced and reviewed; the application intentionally ships with no fabricated companies.
