@@ -26,6 +26,7 @@ The application is being built around three pillars:
 
 1. **Vendor directory:** searchable organizations, trades, service regions, websites, public contact channels, and verification state.
 2. **Evidence ledger:** source URLs, source types, retrieval timestamps, review states, claim-level confidence, and immutable verification events.
+3. **Federal awards:** official USAspending.gov award records linked to recipient profiles, without treating award receipt as a qualification or automatic verification.
 3. **Monitoring:** opt-in hourly checks of source pages, content hashes, HTTP status, changed-page alerts, and optional AI change summaries.
 
 ## Current implementation
