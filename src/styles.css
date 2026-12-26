@@ -7,3 +7,5 @@
 @media(max-width:760px){.auth-card{padding:22px}.state-grid{grid-template-columns:repeat(3,minmax(0,1fr));padding:12px}.form-grid{grid-template-columns:1fr}}
 
 .source-summary{display:block;color:#71879c;font-size:8px;line-height:1.5;max-width:360px;white-space:normal;margin-top:5px}.state-tile strong{font-variant-numeric:tabular-nums}
+
+.page-actions{display:flex;align-items:center;gap:9px}.page-actions .secondary{height:36px;padding:0 12px}.page-actions .secondary:disabled{opacity:.55;cursor:wait}.table-wrap td .text-btn{margin-right:8px;white-space:nowrap}
