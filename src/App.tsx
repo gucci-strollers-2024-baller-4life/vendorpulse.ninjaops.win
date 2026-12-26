@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import type { ElementType } from 'react'
 import { Activity, ArrowUpRight, Bell, BriefcaseBusiness, Building2, ChevronDown, CircleHelp, Database, FileSearch, Filter, Globe2, LayoutDashboard, LockKeyhole, Plus, Search, ShieldCheck, SlidersHorizontal, Users, X } from 'lucide-react'
 
 type Vendor = { name: string; trade: string; location: string; state: string; status: string; source: string; checked: string }
@@ -66,5 +67,5 @@ function App() {
     {showAdd&&<div className="modal-backdrop" onClick={()=>setShowAdd(false)}><div className="modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><div className="eyebrow">NEW DIRECTORY ENTRY</div><h2>Add vendor</h2></div><button className="icon-btn" onClick={()=>setShowAdd(false)}><X size={18}/></button></div><label>Business name<input value={vendorName} onChange={e=>setVendorName(e.target.value)} placeholder="e.g. Atlantic Mechanical LLC" autoFocus/></label><label>Primary trade<select value={trade} onChange={e=>setTrade(e.target.value)}>{['General contractor','Roofing','HVAC','Electrical','Plumbing','Sitework','Concrete','Other'].map(t=><option key={t}>{t}</option>)}</select></label><div className="notice"><ShieldCheck size={16}/> New entries are marked <b>Source pending</b>. Verify every claim against a reliable source before relying on it.</div><div className="modal-actions"><button className="secondary" onClick={()=>setShowAdd(false)}>Cancel</button><button className="primary" onClick={addVendor} disabled={!vendorName.trim()}>Create entry</button></div></div></div>}
   </div>
 }
-function Stat({label,value,sub,icon:Icon}:{label:string,value:string,sub:string,icon:React.ElementType}){return <div className="stat"><div className="stat-top"><span>{label}</span><Icon size={17}/></div><strong>{value}</strong><small>{sub}</small></div>}
+function Stat({label,value,sub,icon:Icon}:{label:string,value:string,sub:string,icon:ElementType}){return <div className="stat"><div className="stat-top"><span>{label}</span><Icon size={17}/></div><strong>{value}</strong><small>{sub}</small></div>}
 export default App
