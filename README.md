@@ -1,49 +1,116 @@
+# **MIT LICENSE — OPEN SOURCE**
+
+See [LICENSE](LICENSE) for the complete MIT terms.
+
+```text
+██╗   ██╗███████╗███╗   ██╗██████╗  ██████╗ ██╗   ██╗██╗     ███████╗███████╗
+██║   ██║██╔════╝████╗  ██║██╔══██╗██╔═══██╗██║   ██║██║     ██╔════╝██╔════╝
+██║   ██║█████╗  ██╔██╗ ██║██║  ██║██║   ██║██║   ██║██║     ███████╗█████╗
+╚██╗ ██╔╝██╔══╝  ██║╚██╗██║██║  ██║██║   ██║██║   ██║██║     ╚════██║██╔══╝
+ ╚████╔╝ ███████╗██║ ╚████║██████╔╝╚██████╔╝╚██████╔╝███████╗███████║███████╗
+  ╚═══╝  ╚══════╝╚═╝  ╚═══╝╚═════╝  ╚═════╝  ╚═════╝ ╚══════╝╚══════╝╚══════╝
+```
+
 # VendorPulse
 
-Vendor health monitoring for teams that would rather find out from a dashboard than from a customer.
+**Vendor intelligence and service-health visibility for the businesses and systems teams depend on.**
 
-VendorPulse polls the third-party services your product depends on, records what it sees, and tells you
-when something drifts: an API that got slower, a certificate that expires next week, a status page that
-flipped to degraded, a quota that is quietly heading for the ceiling.
+Production hostname target: **https://vendorpulse.ninjaops.win**
 
-## What it tracks
+VendorPulse is a private-first workspace combining two related capabilities:
 
-- **Availability** - status page state, uptime percentage, incident history
-- **Latency** - p50 and p95 response times per endpoint, with rolling baselines
-- **Certificates** - expiry windows and chain validity
-- **Quotas** - remaining allowance and burn rate for metered APIs
-- **Drift** - schema or payload shape changes between consecutive checks
+1. **Vendor directory and qualification intelligence** — discover organizations, classify capabilities and service regions, and maintain evidence-backed research records.
+2. **Vendor/service health monitoring** — track the operational health of third-party services and dependencies, including availability, latency, certificates, quotas, incidents, and change/drift signals.
 
-## Design
+The current React application is an interactive frontend prototype. Demo records are illustrative; live data collection, persistence, authentication, alerts, billing, and monitoring workers are not yet connected.
 
-Checks run as independent workers so one slow vendor cannot stall the rest. Every observation is stored
-as an immutable record; the current state is a projection over those records, which means history is
-always reconstructable and a bad deploy cannot corrupt the past.
+## Product capabilities
 
+- Searchable vendor directory with trade, geography, and research-status filters.
+- Add and maintain draft vendor entries in browser-local storage.
+- CSV export of the current directory.
+- Evidence-first review workflow: source URL, retrieval date, confidence, verification state, and reviewer notes.
+- Planned service monitoring: status-page ingestion, HTTP checks, latency percentiles, TLS certificate expiry, quota burn, and schema/payload drift.
+- Planned alerts, incident timelines, dashboards, and API integrations.
+
+## Coverage strategy
+
+**Initial directory geography:** Maine through Florida along the Atlantic corridor (ME, NH, MA, RI, CT, NY, NJ, DE, MD, VA, NC, SC, GA, FL).
+
+**United States expansion:** broaden state-by-state and metro-by-metro using lawful public records, authoritative licensing sources, procurement records, company-published information, and appropriately licensed datasets.
+
+**North America:** evaluate Canadian and Mexican business registries, trade classifications, language, currency, data residency, and local legal requirements before launch.
+
+**Global infrastructure:** regional ingestion and processing, localization, multi-currency support, country-specific source adapters, tenant isolation, regional data controls, and documented retention policies. These are roadmap objectives, not current coverage or deployed infrastructure.
+
+## Evidence, privacy, and data rights
+
+- Store provenance for each material claim: source URL, source type, retrieval timestamp, and verification status.
+- Distinguish company statements, public filings, allegations, administrative actions, and final judgments.
+- Do not label a company or person as fraudulent or unsafe based on unverified allegations.
+- Compile independently from lawful public sources and licensed data. Do not copy a third-party directory's protected compilation, descriptions, images, or content without written permission.
+- Respect source terms, robots policies where applicable, privacy laws, and applicable data-retention requirements.
+- Do not place API keys, database credentials, or private tokens in browser code or Git history.
+
+## Architecture direction
+
+```text
+apps/
+  web/                 React + TypeScript SPA
+services/
+  api/                 authenticated application API (planned)
+  collectors/          source and service-health adapters (planned)
+  scheduler/           recurring checks and ingestion (planned)
+packages/
+  domain/              shared types and validation (planned)
+  integrations/        source/provider adapters (planned)
+docs/
+  ARCHITECTURE.md
+  INFRASTRUCTURE.md
+  ROADMAP.md
 ```
-vendorpulse/
-  collectors/     vendor-specific probes
-  store/          observation log and projections
-  alerting/       threshold and drift rules
-  web/            dashboard
-```
 
-## Quickstart
+**Current implementation:** Vite + React + TypeScript SPA, client-side demo data, browser-local persistence, CSV export.
+
+**Proposed production stack:** Cloudflare Pages/Workers, server-side authorization, Neon Postgres, scheduled Workers/queues for collection, and provider-side secrets. Components are proposals until provisioned and tested.
+
+## Local development
+
+Requirements: Node.js 20+ and npm.
 
 ```bash
-git clone https://github.com/gucci-strollers-2024-baller-4life/vendorpulse.ninjaops.win.git
-cd vendorpulse.ninjaops.win
-cp .env.example .env
-make dev
+npm install
+npm run dev
+npm run build
+npm run preview
 ```
 
-The dashboard comes up on `http://localhost:8080`.
+Vite prints the local development URL after startup.
 
-## Status
+## Cloudflare deployment target
 
-Early. Collectors and the observation store work; alerting is in progress and the web dashboard is a
-skeleton. Interfaces are not stable yet.
+- Build command: `npm run build`
+- Output directory: `dist`
+- Custom hostname target: `vendorpulse.ninjaops.win`
+
+Create a Pages project and attach only the `vendorpulse.ninjaops.win` hostname. Do not modify the apex `ninjaops.win` DNS record or its existing website. Configure administrator access at the edge and enforce authorization again in server-side APIs before storing non-public information.
+
+## Security status
+
+This repository is **not production-secure yet**. The frontend prototype has no real login, server-side authorization, database, payment processing, or live monitoring. A hidden page or client-side gate is not security. Before real users or sensitive records are enabled, implement MFA, secure server-side sessions, role checks, audit events, rate limiting, encrypted backups, retention controls, dependency scanning, and incident response procedures.
+
+## Roadmap
+
+1. Stabilize SPA, accessibility, responsive layout, tests, and CI.
+2. Implement administrator authentication and server-side API.
+3. Add database schema, provenance ledger, and audit history.
+4. Add authoritative source adapters and a review/verification workflow.
+5. Add service-health collectors, scheduling, alerting, and incident history.
+6. Add controlled subscriber access and billing only after security and data-rights review.
+7. Expand nationwide, then evaluate international jurisdictions and regional infrastructure.
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
+
+*VendorPulse — Discover. Verify. Monitor. Connect. Scale.*
