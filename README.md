@@ -5,74 +5,85 @@ See [LICENSE](LICENSE) for the complete MIT terms.
 ```text
 ██╗   ██╗███████╗███╗   ██╗██████╗  ██████╗ ██╗   ██╗██╗     ███████╗███████╗
 ██║   ██║██╔════╝████╗  ██║██╔══██╗██╔═══██╗██║   ██║██║     ██╔════╝██╔════╝
-██║   ██║█████╗  ██╔██╗ ██║██║  ██║██║   ██║██║   ██║██║     ███████╗█████╗
+██║   ██║█████╗  ██╔██╗ ██║██║  ██║██║   ██╗██║   ██║██║     ███████╗█████╗
 ╚██╗ ██╔╝██╔══╝  ██║╚██╗██║██║  ██║██║   ██║██║   ██║██║     ╚════██║██╔══╝
- ╚████╔╝ ███████╗██║ ╚████║██████╔╝╚██████╔╝╚██████╔╝███████╗███████║███████╗
-  ╚═══╝  ╚══════╝╚═╝  ╚═══╝╚═════╝  ╚═════╝  ╚═════╝ ╚══════╝╚══════╝╚══════╝
+ ╚████╔╝ ███████╗██║ ╚████║██████╔╝╚██████╔╝╚██████╔╝███████║███████║███████╗
+  ╚═══╝  ╚══════╝╚═╝  ╚═══╝╚═════╝  ╚═════╝  ╚══════╝╚══════╝╚══════╝╚══════╝
 ```
 
 # VendorPulse
 
-**Vendor intelligence and service-health visibility for the businesses and systems teams depend on.**
+**Evidence-backed vendor intelligence and service-health monitoring for the systems and businesses teams depend on.**
 
+Live hosting address: [https://vendorpulse-a11l.onrender.com](https://vendorpulse-a11l.onrender.com)  
 Production hostname target: **https://vendorpulse.ninjaops.win**
 
-VendorPulse is a private-first workspace combining two related capabilities:
+## Product
 
-1. **Vendor directory and qualification intelligence** — discover organizations, classify capabilities and service regions, and maintain evidence-backed research records.
-2. **Vendor/service health monitoring** — track the operational health of third-party services and dependencies, including availability, latency, certificates, quotas, incidents, and change/drift signals.
+VendorPulse is a private-first administrator workspace for discovering organizations, classifying vendor capabilities, tracking the evidence behind business claims, and monitoring third-party data sources for changes.
 
-The current React application is an interactive frontend prototype. Demo records are illustrative; live data collection, persistence, authentication, alerts, billing, and monitoring workers are not yet connected.
+The application is being built around three pillars:
 
-## Product capabilities
+1. **Vendor directory:** searchable organizations, trades, service regions, websites, public contact channels, and verification state.
+2. **Evidence ledger:** source URLs, source types, retrieval timestamps, review states, claim-level confidence, and immutable verification events.
+3. **Monitoring:** opt-in hourly checks of source pages, content hashes, HTTP status, changed-page alerts, and optional AI change summaries.
 
-- Searchable vendor directory with trade, geography, and research-status filters.
-- Add and maintain draft vendor entries in browser-local storage.
-- CSV export of the current directory.
-- Evidence-first review workflow: source URL, retrieval date, confidence, verification state, and reviewer notes.
-- Planned service monitoring: status-page ingestion, HTTP checks, latency percentiles, TLS certificate expiry, quota burn, and schema/payload drift.
-- Planned alerts, incident timelines, dashboards, and API integrations.
+## Current implementation
 
-## Coverage strategy
+- React + TypeScript + Vite dashboard.
+- Supabase client integration for password sign-in and live Postgres queries.
+- Supabase RLS migration with an administrator allowlist and admin-only policies.
+- Source records, claim records, verification events, and monitored-service schema.
+- Source-watch Edge Function with HTTPS-only URL checks, same-host redirect policy, bounded response size, SHA-256 change detection, and review-queue updates.
+- Optional AI summaries through a server-side OpenAI API key. AI summaries do not verify a company or change its verification state.
+- Hourly runner at `npm run audit:sources`, intended for a scheduled Render Cron Job.
+- CSV export and source-aware vendor creation workflow.
 
-**Initial directory geography:** Maine through Florida along the Atlantic corridor (ME, NH, MA, RI, CT, NY, NJ, DE, MD, VA, NC, SC, GA, FL).
+**Important provisioning status:** the Supabase migration and Edge Function are committed to this repository, but they are not live until a dedicated Supabase project is connected, the migration/function are deployed, the administrator email is allowlisted, and the public project URL/anon key are configured on the Render web build. The hosted page will show a backend setup screen until those steps are complete. It no longer presents fictional vendor rows as real data.
 
-**United States expansion:** broaden state-by-state and metro-by-metro using lawful public records, authoritative licensing sources, procurement records, company-published information, and appropriately licensed datasets.
+## Secure setup
 
-**North America:** evaluate Canadian and Mexican business registries, trade classifications, language, currency, data residency, and local legal requirements before launch.
+Follow [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
-**Global infrastructure:** regional ingestion and processing, localization, multi-currency support, country-specific source adapters, tenant isolation, regional data controls, and documented retention policies. These are roadmap objectives, not current coverage or deployed infrastructure.
+Browser environment variables (public by design):
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
 
-## Evidence, privacy, and data rights
+Server-only / Edge Function secrets:
+- `SUPABASE_SERVICE_ROLE_KEY` — managed by Supabase Edge Functions; never expose to the browser.
+- `SOURCE_WATCH_CRON_SECRET` — unique secret for the scheduled monitor.
+- `OPENAI_API_KEY` — optional; only used for cautious source-change summaries.
+- `OPENAI_MODEL` — optional model override.
 
-- Store provenance for each material claim: source URL, source type, retrieval timestamp, and verification status.
-- Distinguish company statements, public filings, allegations, administrative actions, and final judgments.
-- Do not label a company or person as fraudulent or unsafe based on unverified allegations.
-- Compile independently from lawful public sources and licensed data. Do not copy a third-party directory's protected compilation, descriptions, images, or content without written permission.
-- Respect source terms, robots policies where applicable, privacy laws, and applicable data-retention requirements.
-- Do not place API keys, database credentials, or private tokens in browser code or Git history.
+Public sign-ups should remain disabled. Invite the administrator through Supabase Auth, then add that verified email to `public.vendorpulse_admins`. Every business-data table is protected by RLS. Do not rely on hiding UI controls as an authorization mechanism.
 
-## Architecture direction
+## Source-monitoring semantics
 
-```text
-apps/
-  web/                 React + TypeScript SPA
-services/
-  api/                 authenticated application API (planned)
-  collectors/          source and service-health adapters (planned)
-  scheduler/           recurring checks and ingestion (planned)
-packages/
-  domain/              shared types and validation (planned)
-  integrations/        source/provider adapters (planned)
-docs/
-  ARCHITECTURE.md
-  INFRASTRUCTURE.md
-  ROADMAP.md
-```
+Hourly polling is not the same as hourly truth verification. The monitor:
+- Fetches only administrator-approved HTTPS source URLs.
+- Records status, check timestamp, and SHA-256 content hash.
+- Flags page changes for review.
+- Can produce an optional AI-written description of the changed source excerpt.
+- Never updates a vendor to verified, removes a negative event, or makes a reputational conclusion automatically.
 
-**Current implementation:** Vite + React + TypeScript SPA, client-side demo data, browser-local persistence, CSV export.
+A human reviewer must assess the source itself and approve any consequential change. No company is seeded with invented records. Add companies only with traceable evidence from authoritative or licensed sources.
 
-**Proposed production stack:** Cloudflare Pages/Workers, server-side authorization, Neon Postgres, scheduled Workers/queues for collection, and provider-side secrets. Components are proposals until provisioned and tested.
+## Geographic roadmap
+
+**Initial directory scope:** Atlantic corridor from Maine through Florida (ME, NH, MA, RI, CT, NY, NJ, DE, MD, VA, NC, SC, GA, FL).
+
+**United States:** expand through state-by-state authoritative licensing, business registry, procurement, and relevant public-record integrations. Publish measured source coverage and freshness; never imply comprehensive coverage without evidence.
+
+**North America and global:** add country-specific registries, trade classifications, language/localization, currency, regional processing, data-residency controls, and jurisdiction-specific retention policies after legal and data-rights review. These are roadmap objectives, not deployed coverage.
+
+## Data rights and research integrity
+
+- Track source URL, source type, retrieval date, and verification state.
+- Distinguish allegations, filings, administrative actions, and final judgments.
+- Do not label a company or person fraudulent or unsafe based on unverified allegations.
+- Independently compile from lawful public sources and appropriately licensed data.
+- Do not reproduce third-party directory compilations, descriptions, photos, or proprietary content without written permission.
+- Respect source terms, privacy laws, rate limits, and retention obligations.
 
 ## Local development
 
@@ -80,37 +91,19 @@ Requirements: Node.js 20+ and npm.
 
 ```bash
 npm install
+cp .env.example .env
 npm run dev
 npm run build
 npm run preview
 ```
 
-Vite prints the local development URL after startup.
+## Deployment
 
-## Cloudflare deployment target
+Current static hosting: Render, auto-deploying from `main`. Build command: `npm install && npm run build`; publish directory: `dist`.
 
-See [the Cloudflare Pages + DNS handoff runbook](docs/DEPLOYMENT_HANDOFF.md) for the exact production publishing and subdomain activation steps.
+Hourly monitor command: `npm run audit:sources`. Configure it as a Render Cron Job with schedule `0 * * * *` and server-side `SUPABASE_URL` / `SOURCE_WATCH_CRON_SECRET` environment variables after Supabase is connected.
 
-
-- Build command: `npm run build`
-- Output directory: `dist`
-- Custom hostname target: `vendorpulse.ninjaops.win`
-
-Create a Pages project and attach only the `vendorpulse.ninjaops.win` hostname. Do not modify the apex `ninjaops.win` DNS record or its existing website. Configure administrator access at the edge and enforce authorization again in server-side APIs before storing non-public information.
-
-## Security status
-
-This repository is **not production-secure yet**. The frontend prototype has no real login, server-side authorization, database, payment processing, or live monitoring. A hidden page or client-side gate is not security. Before real users or sensitive records are enabled, implement MFA, secure server-side sessions, role checks, audit events, rate limiting, encrypted backups, retention controls, dependency scanning, and incident response procedures.
-
-## Roadmap
-
-1. Stabilize SPA, accessibility, responsive layout, tests, and CI.
-2. Implement administrator authentication and server-side API.
-3. Add database schema, provenance ledger, and audit history.
-4. Add authoritative source adapters and a review/verification workflow.
-5. Add service-health collectors, scheduling, alerting, and incident history.
-6. Add controlled subscriber access and billing only after security and data-rights review.
-7. Expand nationwide, then evaluate international jurisdictions and regional infrastructure.
+The custom hostname is not yet attached. Preserve the apex `ninjaops.win` website; only route `vendorpulse.ninjaops.win` to this application after provider DNS instructions are confirmed.
 
 ## License
 
