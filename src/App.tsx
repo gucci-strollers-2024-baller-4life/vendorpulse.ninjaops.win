@@ -15,6 +15,7 @@ type Vendor = {
   public_phone: string | null; years_established: number | null; verification_status: string;
   created_at: string; updated_at: string
 }
+type Award = { id: string; award_id: string; vendor_id: string; award_amount: number | null; award_type: string | null; awarding_agency: string | null; start_date: string | null; end_date: string | null; source_url: string; retrieved_at: string; vendors?: { name: string; state: string | null } | null }
 type Source = {
   id: string; vendor_id: string; source_url: string; title: string | null;
   source_type: string; monitoring_enabled: boolean; http_status: number | null;
@@ -22,7 +23,7 @@ type Source = {
   review_status: string; ai_status: string; ai_summary: string | null; last_error: string | null
 }
 const states = ['ME','NH','MA','RI','CT','NY','NJ','DE','MD','VA','NC','SC','GA','FL']
-const nav = [{label:'Overview',icon:LayoutDashboard},{label:'Vendor directory',icon:Building2},{label:'Research queue',icon:FileSearch},{label:'Coverage map',icon:Globe2},{label:'Data sources',icon:Database}]
+const nav = [{label:'Overview',icon:LayoutDashboard},{label:'Vendor directory',icon:Building2},{label:'Research queue',icon:FileSearch},{label:'Coverage map',icon:Globe2},{label:'Data sources',icon:Database},{label:'Federal awards',icon:BriefcaseBusiness}]
 const stateLabel = (state: string | null) => state || '—'
 
 function App() {
@@ -39,6 +40,8 @@ function App() {
   const [state, setState] = useState('All states')
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [sources, setSources] = useState<Source[]>([])
+  const [awards, setAwards] = useState<Award[]>([])
+  const [importing, setImporting] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -80,18 +83,21 @@ function App() {
       setIsAdmin(false); setAccessChecked(true); setLoading(false); return
     }
     setIsAdmin(true); setAccessChecked(true)
-    const [vendorResult, sourceResult] = await Promise.all([
+    const [vendorResult, sourceResult, awardResult] = await Promise.all([
       supabase.from('vendors').select('id,name,trade,city,state,service_area,website,public_email,public_phone,years_established,verification_status,created_at,updated_at').order('updated_at',{ascending:false}).limit(500),
-      supabase.from('vendor_sources').select('id,vendor_id,source_url,title,source_type,monitoring_enabled,http_status,last_checked_at,next_check_at,change_detected,review_status,ai_status,ai_summary,last_error').order('created_at',{ascending:false}).limit(500)
+      supabase.from('vendor_sources').select('id,vendor_id,source_url,title,source_type,monitoring_enabled,http_status,last_checked_at,next_check_at,change_detected,review_status,ai_status,ai_summary,last_error').order('created_at',{ascending:false}).limit(500),
+      supabase.from('vendor_awards').select('id,award_id,vendor_id,award_amount,award_type,awarding_agency,start_date,end_date,source_url,retrieved_at,vendors(name,state)').order('retrieved_at',{ascending:false}).limit(500)
     ])
     if (vendorResult.error) setError(vendorResult.error.message)
     else setVendors((vendorResult.data || []) as Vendor[])
     if (sourceResult.error) setError(sourceResult.error.message)
     else setSources((sourceResult.data || []) as Source[])
+    if (awardResult.error) setError(awardResult.error.message)
+    else setAwards((awardResult.data || []) as unknown as Award[])
     setLoading(false)
   }, [session])
 
-  useEffect(() => { if (session) refresh(); else {setVendors([]);setSources([]);setIsAdmin(false);setAccessChecked(false)} }, [session, refresh])
+  useEffect(() => { if (session) refresh(); else {setVendors([]);setSources([]);setAwards([]);setIsAdmin(false);setAccessChecked(false)} }, [session, refresh])
 
   const filtered = useMemo(() => vendors.filter(v => (state === 'All states' || v.state === state) && `${v.name} ${v.trade} ${v.city || ''} ${v.state || ''} ${v.service_area || ''}`.toLowerCase().includes(query.toLowerCase())), [vendors, state, query])
   const pendingCount = vendors.filter(v => v.verification_status !== 'verified').length
@@ -106,6 +112,17 @@ function App() {
     setAuthBusy(false)
   }
   const signOut = async () => { if (supabase) await supabase.auth.signOut() }
+
+  const importFederalAwards = async () => {
+    if (!supabase || importing) return
+    setImporting(true); setError(''); setNotice('Importing recent federal-award recipients from USAspending.gov…')
+    const {data,error:invokeError}=await supabase.functions.invoke('usaspending-import',{body:{}})
+    if (invokeError) setError('Federal awards import unavailable: '+invokeError.message)
+    else setNotice('USAspending import complete: '+(data?.importedVendors ?? 0)+' new vendor profiles, '+(data?.awardsUpserted ?? 0)+' awards saved. All imported profiles remain NEEDS REVIEW.')
+    setImporting(false)
+    await refresh()
+    setTab('Federal awards')
+  }
 
   const addVendor = async (event: FormEvent) => {
     event.preventDefault()
@@ -164,12 +181,12 @@ function App() {
       <div className="sidebar-bottom"><div className="secure"><LockKeyhole size={15}/><div><b>Admin access verified</b><small>Database policies active</small></div></div><div className="profile"><div className="avatar">VP</div><div><b>{session.user.email}</b><small>Administrator</small></div><button className="icon-btn" onClick={signOut} aria-label="Sign out"><LogOut size={15}/></button></div></div>
     </aside>
     <main className="main"><header className="topbar"><div className="crumb">Workspace <span>/</span> <b>{tab}</b></div><div className="top-actions"><span className="env"><i/> LIVE DATABASE</span><button className="icon-btn" aria-label="Help"><CircleHelp size={18}/></button><button className="icon-btn" onClick={refresh} aria-label="Refresh"><RefreshCw size={17}/></button><div className="avatar small">VP</div></div></header>
-      <div className="content"><div className="page-head"><div><div className="eyebrow"><Activity size={13}/> SOURCE-BACKED VENDOR INTELLIGENCE</div><h1>{tab==='Overview'?'Command center':tab}</h1><p>{tab==='Overview'?'Live database records, source freshness, and verification status.':'Manage verified organizations and the evidence behind each record.'}</p></div><button className="primary" onClick={()=>setShowAdd(true)}><Plus size={17}/> Add vendor</button></div>
+      <div className="content"><div className="page-head"><div><div className="eyebrow"><Activity size={13}/> SOURCE-BACKED VENDOR INTELLIGENCE</div><h1>{tab==='Overview'?'Command center':tab}</h1><p>{tab==='Overview'?'Live database records, source freshness, and verification status.':'Manage verified organizations and the evidence behind each record.'}</p></div><div className="page-actions"><button className="secondary" onClick={importFederalAwards} disabled={importing}><RefreshCw size={15}/>{importing?'Importing…':'Import USAspending'}</button><button className="primary" onClick={()=>setShowAdd(true)}><Plus size={17}/> Add vendor</button></div></div>
         {notice&&<div className="notice-banner" role="status">{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss">×</button></div>}
         {error&&<div className="error-banner" role="alert">{error}<button onClick={()=>setError('')} aria-label="Dismiss">×</button></div>}
         {tab==='Overview'&&<>
           <div className="coverage-strip"><div className="coverage-icon"><Globe2 size={19}/></div><div><b>Atlantic corridor coverage</b><span>{coveredStates} of 14 planned states represented by current records · No assumed coverage</span></div><div className="state-pills">{states.slice(0,7).map(s=><i key={s}>{s}</i>)}<span>+7</span></div><button onClick={()=>setTab('Coverage map')}>View coverage <ArrowUpRight size={14}/></button></div>
-          <div className="stats"><Stat label="Vendor records" value={vendors.length} sub="Live database rows" icon={Building2}/><Stat label="Verified profiles" value={vendors.filter(v=>v.verification_status==='verified').length} sub="Evidence reviewed" icon={ShieldCheck}/><Stat label="Need review" value={pendingCount} sub="Unverified or pending" icon={FileSearch}/><Stat label="Sources monitored" value={sources.filter(s=>s.monitoring_enabled).length} sub="Hourly checks enabled" icon={Activity}/></div>
+          <div className="stats"><Stat label="Vendor records" value={vendors.length} sub="Live database rows" icon={Building2}/><Stat label="Verified profiles" value={vendors.filter(v=>v.verification_status==='verified').length} sub="Evidence reviewed" icon={ShieldCheck}/><Stat label="Need review" value={pendingCount} sub="Unverified or pending" icon={FileSearch}/><Stat label="Federal award records" value={awards.length} sub="USAspending public data" icon={BriefcaseBusiness}/></div>
           <section className="panel"><div className="panel-head"><div><h2>Vendor intelligence</h2><p>Records from the production database · verification status shown explicitly</p></div><button className="text-btn" onClick={exportCsv}>Export CSV <ArrowUpRight size={14}/></button></div>
             <div className="toolbar"><div className="searchbox"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search companies, trades, cities, states…"/></div><select value={state} onChange={e=>setState(e.target.value)}><option>All states</option>{states.map(s=><option key={s}>{s}</option>)}</select><button className="filter-btn" onClick={()=>{setQuery('');setState('All states')}}><Filter size={15}/> Reset</button></div>
             <div className="table-wrap"><table><thead><tr><th>COMPANY</th><th>TRADE</th><th>LOCATION</th><th>VERIFICATION</th><th>UPDATED</th></tr></thead><tbody>{filtered.map(v=><tr key={v.id}><td><div className="company"><div className="company-icon"><BriefcaseBusiness size={15}/></div><div><b>{v.name}</b><small>{v.website||'No website supplied'}</small></div></div></td><td>{v.trade}</td><td>{v.city||'—'}, {stateLabel(v.state)}</td><td><span className={`status ${v.verification_status==='verified'?'good':v.verification_status==='needs_review'?'warn':'pending'}`}><i/>{v.verification_status.replaceAll('_',' ')}</span></td><td className="date">{new Date(v.updated_at).toLocaleDateString()}</td></tr>)}</tbody></table>{loading&&<div className="empty">Loading records…</div>}{!loading&&filtered.length===0&&<div className="empty">No vendor records found. Add a real company and capture its source evidence to begin.</div>}</div>
@@ -180,6 +197,7 @@ function App() {
         {tab==='Vendor directory'&&<section className="panel"><div className="panel-head"><div><h2>Vendor directory</h2><p>All entries come from the live database</p></div></div><div className="toolbar"><div className="searchbox"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search vendor directory…"/></div><select value={state} onChange={e=>setState(e.target.value)}><option>All states</option>{states.map(s=><option key={s}>{s}</option>)}</select><button className="filter-btn" onClick={exportCsv}>Export CSV</button></div><div className="table-wrap"><table><thead><tr><th>COMPANY</th><th>TRADE</th><th>LOCATION</th><th>STATUS</th></tr></thead><tbody>{filtered.map(v=><tr key={v.id}><td><b>{v.name}</b></td><td>{v.trade}</td><td>{v.city||'—'}, {stateLabel(v.state)}</td><td><span className="status pending">{v.verification_status.replaceAll('_',' ')}</span></td></tr>)}</tbody></table>{filtered.length===0&&<div className="empty">No records yet.</div>}</div></section>}
         {tab==='Research queue'&&<section className="panel"><div className="panel-head"><div><h2>Evidence review queue</h2><p>Items needing human review or a response to a source change</p></div></div><div className="table-wrap"><table><thead><tr><th>SOURCE</th><th>URL</th><th>LAST CHECKED</th><th>STATUS</th></tr></thead><tbody>{sources.filter(s=>s.change_detected||s.review_status==='needs_review'||s.review_status==='pending').map(s=><tr key={s.id}><td>{s.title||'Untitled source'}</td><td><a href={s.source_url} target="_blank" rel="noreferrer">{new URL(s.source_url).hostname}</a></td><td>{s.last_checked_at?new Date(s.last_checked_at).toLocaleString():'Never'}</td><td><span className="status warn">{s.change_detected?'content changed':s.review_status}</span></td></tr>)}</tbody></table>{sources.filter(s=>s.change_detected||s.review_status==='needs_review'||s.review_status==='pending').length===0&&<div className="empty">The review queue is clear.</div>}</div></section>}
         {tab==='Data sources'&&<section className="panel"><div className="panel-head"><div><h2>Source registry</h2><p>Only sources explicitly approved by an administrator are polled automatically</p></div></div><div className="table-wrap"><table><thead><tr><th>SOURCE</th><th>LAST RESULT</th><th>LAST CHECKED</th><th>HOURLY WATCH</th><th>ACTION</th></tr></thead><tbody>{sources.map(s=><tr key={s.id}><td><b>{s.title||'Untitled source'}</b><small className="source-url">{s.source_url}</small></td><td>{s.http_status??'—'} {s.last_error&&<span className="error-text">{s.last_error}</span>}<small className="source-summary">AI: {s.ai_status.replaceAll('_',' ')}{s.ai_summary?' · '+s.ai_summary:''}</small></td><td>{s.last_checked_at?new Date(s.last_checked_at).toLocaleString():'Never'}</td><td><span className={`status ${s.monitoring_enabled?'good':'pending'}`}>{s.monitoring_enabled?'enabled':'disabled'}</span></td><td><button className="text-btn" onClick={()=>checkSource(s)}>Check now</button><button className="text-btn" onClick={()=>toggleMonitoring(s)}>{s.monitoring_enabled?'Disable':'Enable'} hourly</button></td></tr>)}</tbody></table>{sources.length===0&&<div className="empty">Add a vendor with an evidence URL to register the first source.</div>}</div></section>}
+        {tab==='Federal awards'&&<section className="panel"><div className="panel-head"><div><h2>Federal award intelligence</h2><p>Public USAspending.gov award records · recipients remain unverified pending review</p></div><button className="text-btn" onClick={importFederalAwards} disabled={importing}>{importing?'Importing…':'Refresh federal awards'} <RefreshCw size={14}/></button></div><div className="table-wrap"><table><thead><tr><th>RECIPIENT</th><th>AWARD ID</th><th>AMOUNT</th><th>AWARDING AGENCY</th><th>PERIOD</th><th>RETRIEVED</th></tr></thead><tbody>{awards.map(a=><tr key={a.id}><td><b>{a.vendors?.name||'Recipient record'}</b><small>{a.vendors?.state||'State not provided'}</small></td><td><a href={a.source_url} target="_blank" rel="noreferrer">{a.award_id}</a></td><td>{a.award_amount===null?'—':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(a.award_amount)}</td><td>{a.awarding_agency||'—'}</td><td>{a.start_date||'—'} → {a.end_date||'—'}</td><td>{new Date(a.retrieved_at).toLocaleDateString()}</td></tr>)}</tbody></table>{awards.length===0&&<div className="empty">No federal awards imported yet. Use Import USAspending to load official public award-recipient records for the Atlantic corridor.</div>}</div></section>}
         {tab==='Coverage map'&&<section className="panel"><div className="panel-head"><div><h2>Coverage by state</h2><p>Counts reflect actual records, not estimated market size</p></div></div><div className="state-grid">{states.map(s=><div className="state-tile" key={s}><b>{s}</b><strong>{vendors.filter(v=>v.state===s).length}</strong><small>vendor records</small></div>)}</div></section>}
         {tab==='Team & access'&&<section className="panel subpage"><div className="empty-state"><div className="empty-icon"><Users size={24}/></div><h2>Administrator allowlist</h2><p>Access is controlled by the vendorpulse_admins table. No public signup or self-service privilege escalation is enabled. Add or remove admins through the protected Supabase project controls.</p><a className="text-btn" href="https://supabase.com/dashboard" target="_blank" rel="noreferrer">Open Supabase access controls <ExternalLink size={14}/></a></div></section>}
         {tab==='Settings'&&<section className="panel subpage"><div className="empty-state"><div className="empty-icon"><SlidersHorizontal size={24}/></div><h2>Security and automation</h2><p>Authentication is managed by Supabase. Database access uses Row Level Security. Hourly source polling runs only for source URLs an administrator has explicitly approved. AI-assisted change summaries require a separately configured model API key and never auto-verify claims.</p><button className="secondary" onClick={refresh}><RefreshCw size={15}/> Refresh live data</button></div></section>}
