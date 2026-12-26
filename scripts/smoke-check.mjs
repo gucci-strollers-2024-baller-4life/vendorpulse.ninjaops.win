@@ -38,10 +38,10 @@ for (const marker of [
   'change_detected',
   'needs_review',
   'Private, local, and IP-literal hosts are blocked',
-  'No vendor is automatically marked verified',
 ]) {
   assert.ok(monitor.includes(marker), `Missing source-monitoring safeguard: ${marker}`)
 }
+assert.ok(!monitor.includes('verification_status'), 'Source monitor must not mutate vendor verification state')
 assert.ok(css.includes('@media'), 'Responsive layout breakpoints are required')
 assert.ok(readme.startsWith('# **MIT LICENSE'), 'README must open with the MIT notice')
 assert.ok(readme.includes('Hourly polling is not the same as hourly truth verification'), 'README must describe monitoring limits')
