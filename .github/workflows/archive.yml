@@ -1,12 +1,9 @@
 name: Archive vendor pages
 
-# Runs on its own. Each pass saves a fresh Wayback snapshot of every URL in
-# vendors.yaml and appends the result to the observation log, so the archive
-# keeps growing even when nobody is looking at it.
-
+# Capture sources every six hours (UTC) and on manual dispatch.
 on:
   schedule:
-    - cron: "17 */6 * * *"   # every six hours
+    - cron: "17 */6 * * *"
   workflow_dispatch: {}
 
 permissions:
@@ -19,9 +16,11 @@ concurrency:
 jobs:
   archive:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
 
       - uses: actions/setup-python@v5
         with:
@@ -31,16 +30,25 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Archive every watched URL
+        id: archive
+        continue-on-error: true
         run: python archive/run.py
 
-      - name: Commit new observations
+      - name: Commit observations (including failed/unknown outcomes)
+        if: always()
         run: |
-          git config user.name  "vendorpulse-archive"
+          git config user.name "vendorpulse-archive"
           git config user.email "actions@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then
-            echo "no new observations"
+            echo "No new observations to commit."
           else
             git commit -m "archive: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             git push
           fi
+
+      - name: Mark the run failed when captures failed or were inconclusive
+        if: steps.archive.outcome == 'failure'
+        run: |
+          echo "One or more archive captures failed or could not be confirmed."
+          exit 1

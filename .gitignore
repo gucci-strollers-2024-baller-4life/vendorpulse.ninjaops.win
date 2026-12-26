@@ -1,4 +1,7 @@
-data/
 __pycache__/
 *.pyc
 .env
+
+# Preserve the append-only archive ledger; ignore any other runtime data.
+data/*
+!data/observations.jsonl

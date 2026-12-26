@@ -15,6 +15,12 @@ const reviewMigration = read('../supabase/migrations/202612260003_human_review.s
 const awardsImport = read('../supabase/functions/usaspending-import/index.ts')
 const sourceWatch = read('../supabase/functions/source-watch/index.ts')
 const handoff = read('../docs/DEPLOYMENT_HANDOFF.md')
+const gitignore = read('../.gitignore')
+const archiveWorkflow = read('../.github/workflows/archive.yml')
+const archiveRunner = read('../archive/run.py')
+const archiveClient = read('../archive/wayback.py')
+const archiveDoc = read('../docs/ARCHIVE.md')
+const vendorConfig = read('../vendors.yaml')
 
 for (const marker of [
   'Vendor directory', 'Research queue', 'Coverage map', 'Data sources',
@@ -47,4 +53,19 @@ assert.ok(sourceWatch.includes('SUPABASE_SERVICE_ROLE_KEY'), 'Edge Function must
 assert.ok(sourceWatch.includes('SOURCE_WATCH_CRON_SECRET'), 'Scheduled source checks must require their secret')
 assert.ok(!/^VITE_SUPABASE_SERVICE_ROLE_KEY\s*=/m.test(envExample), 'Service-role key must never be exposed as a Vite variable')
 assert.ok(handoff.includes('vendorpulse-a11l.onrender.com'), 'Deployment handoff must use the verified Render hostname')
+
+assert.ok(!/^data\\/\\s*$/m.test(gitignore), 'Archive ledger directory must not be ignored wholesale')
+assert.ok(/^!data\\/observations\\.jsonl$/m.test(gitignore), 'Git must explicitly include the observation ledger')
+assert.ok(archiveWorkflow.includes('cron: "17 */6 * * *"'), 'Archive workflow must run every six hours')
+assert.ok(archiveWorkflow.includes('workflow_dispatch'), 'Archive workflow must support manual runs')
+assert.ok(archiveWorkflow.includes('contents: write'), 'Archive workflow needs contents write permission')
+assert.ok(archiveWorkflow.includes('git add -A'), 'Archive workflow must commit generated ledger updates')
+assert.ok(archiveRunner.includes('append(observation)'), 'Archive runner must append an observation per configured URL')
+assert.ok(archiveRunner.includes('return 1 if failures else 0'), 'Archive runner must report unsuccessful or unconfirmed captures')
+assert.ok(archiveClient.includes('Authorization"] = f"LOW '), 'Wayback authenticated requests must use LOW auth header')
+assert.ok(archiveClient.includes('ANONYMOUS_MIN_INTERVAL_SECONDS'), 'Anonymous Wayback captures must be rate-limited')
+assert.ok(archiveClient.includes('outcome_unknown'), 'Unconfirmed archive requests must not be reported as success')
+assert.ok(vendorConfig.includes('archive:'), 'At least one vendor archive URL must be configured')
+assert.ok(archiveDoc.includes('Evidence limitations'), 'Archive documentation must describe preservation limits')
+
 console.log('VendorPulse smoke checks passed.')

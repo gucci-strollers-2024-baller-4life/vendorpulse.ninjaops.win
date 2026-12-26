@@ -28,6 +28,7 @@ The application is being built around three pillars:
 2. **Evidence ledger:** source URLs, source types, retrieval timestamps, review states, claim-level confidence, and immutable verification events.
 3. **Federal awards:** official USAspending.gov award records linked to recipient profiles, without treating award receipt as a qualification or automatic verification.
 3. **Monitoring:** opt-in hourly checks of source pages, content hashes, HTTP status, changed-page alerts, and optional AI change summaries.
+4. **Archive evidence:** six-hourly Wayback captures of selected vendor/status pages, with UTC observation timestamps and snapshot URLs committed to a versioned JSONL ledger.
 
 ## Current implementation
 
@@ -57,6 +58,12 @@ Server-only / Edge Function secrets:
 - `OPENAI_MODEL` — optional model override.
 
 Public sign-ups should remain disabled. Invite the administrator through Supabase Auth, then add that verified email to `public.vendorpulse_admins`. Every business-data table is protected by RLS. Do not rely on hiding UI controls as an authorization mechanism.
+
+## Archive evidence
+
+The [Archive vendor pages workflow](.github/workflows/archive.yml) captures the URLs listed in `vendors.yaml` every six hours and on manual dispatch. Confirmed snapshot URLs and UTC observation timestamps are appended to `data/observations.jsonl` and committed to the repository. The detailed behavior and manual first-run steps are in [docs/ARCHIVE.md](docs/ARCHIVE.md).
+
+A snapshot is independent timestamped source evidence, not a guarantee of complete capture or a cryptographic notarization. Failed and inconclusive outcomes are recorded, and the workflow flags them rather than presenting them as successful archives.
 
 ## Source-monitoring semantics
 
