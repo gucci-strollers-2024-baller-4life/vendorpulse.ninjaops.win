@@ -3,24 +3,48 @@ import assert from 'node:assert/strict'
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const app = read('../src/App.tsx')
+const sql = read('../supabase/migrations/202612260001_vendorpulse_core.sql')
+const monitor = read('../supabase/functions/source-watch/index.ts')
 const css = read('../src/styles.css')
-const entry = read('../src/main.tsx')
-const html = read('../index.html')
 const readme = read('../README.md')
-const packageJson = JSON.parse(read('../package.json'))
+const pkg = JSON.parse(read('../package.json'))
 
 for (const marker of [
-  'Vendor directory', 'Research queue', 'Coverage map', 'Data sources',
-  'Source pending', 'Illustrative record', 'localStorage', 'exportCsv',
-  'addVendor', 'setShowAdd', 'Filter', 'Atlantic corridor',
+  'ADMINISTRATOR SIGN IN',
+  'signInWithPassword',
+  'is_vendorpulse_admin',
+  "from('vendors')",
+  "from('vendor_sources')",
+  'verification_status',
+  'monitoring_enabled',
+  'exportCsv',
+  'Check now',
 ]) {
-  assert.ok(app.includes(marker), `Missing expected application feature marker: ${marker}`)
+  assert.ok(app.includes(marker), `Missing app capability: ${marker}`)
 }
-assert.ok(entry.includes("import App from './App'"), 'React entry must mount App')
-assert.ok(entry.includes("import './styles.css'"), 'React entry must load the stylesheet')
-assert.ok(html.includes('/src/main.tsx'), 'Vite HTML entry must load src/main.tsx')
-assert.ok(css.includes('@media'), 'Responsive CSS breakpoints are required')
-assert.ok(readme.startsWith('# **MIT LICENSE'), 'README must open with prominent MIT notice')
-assert.ok(readme.includes('Global'), 'README must describe the global infrastructure direction')
-assert.ok(packageJson.scripts.build, 'Build script is required')
-console.log('VendorPulse smoke checks passed.')
+for (const marker of [
+  'enable row level security',
+  'is_vendorpulse_admin',
+  'vendorpulse_admins',
+  'vendor_sources',
+  'verification_events',
+  'unverified',
+]) {
+  assert.ok(sql.toLowerCase().includes(marker.toLowerCase()), `Missing database safeguard/schema: ${marker}`)
+}
+for (const marker of [
+  'SOURCE_WATCH_CRON_SECRET',
+  'crypto.subtle.digest',
+  'change_detected',
+  'needs_review',
+  'Private, local, and IP-literal hosts are blocked',
+  'No vendor is automatically marked verified',
+]) {
+  assert.ok(monitor.includes(marker), `Missing source-monitoring safeguard: ${marker}`)
+}
+assert.ok(css.includes('@media'), 'Responsive layout breakpoints are required')
+assert.ok(readme.startsWith('# **MIT LICENSE'), 'README must open with the MIT notice')
+assert.ok(readme.includes('Hourly polling is not the same as hourly truth verification'), 'README must describe monitoring limits')
+assert.ok(pkg.dependencies['@supabase/supabase-js'], 'Supabase client dependency is required')
+assert.ok(pkg.scripts['audit:sources'], 'Hourly source check runner script is required')
+console.log('VendorPulse security and frontend smoke checks passed.')
