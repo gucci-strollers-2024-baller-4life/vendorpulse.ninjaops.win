@@ -89,6 +89,9 @@ Vite prints the local development URL after startup.
 
 ## Cloudflare deployment target
 
+See [the Cloudflare Pages + DNS handoff runbook](docs/DEPLOYMENT_HANDOFF.md) for the exact production publishing and subdomain activation steps.
+
+
 - Build command: `npm run build`
 - Output directory: `dist`
 - Custom hostname target: `vendorpulse.ninjaops.win`
