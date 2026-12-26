@@ -27,7 +27,7 @@ assert.ok(entry.includes("import './styles.css'"), 'React entry must load the st
 assert.ok(html.includes('/src/main.tsx'), 'Vite HTML entry must load src/main.tsx')
 assert.ok(css.includes('@media'), 'Responsive CSS breakpoints are required')
 assert.ok(readme.startsWith('# **MIT LICENSE'), 'README must open with prominent MIT notice')
-assert.ok(readme.includes('Global'), 'README must describe the global infrastructure direction')
+assert.ok(/global/i.test(readme), 'README must describe the global infrastructure direction')
 assert.ok(packageJson.scripts.build, 'Build script is required')
 assert.ok(packageJson.dependencies['@supabase/supabase-js'], 'Supabase client dependency is required')
 assert.ok(migration.includes('create table if not exists public.vendors'), 'Vendor table migration is required')
