@@ -34,6 +34,7 @@ grant execute on function public.review_vendor_source(uuid,text) to authenticate
 create or replace function public.set_vendor_verification_status(p_vendor_id uuid, p_status text, p_notes text)
 returns boolean
 language plpgsql
+security definer
 set search_path = public, auth, pg_temp
 as $$
 begin
