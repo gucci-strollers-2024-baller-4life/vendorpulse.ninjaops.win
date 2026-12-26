@@ -17,7 +17,8 @@ VendorPulse uses Supabase Auth + Postgres with row-level security (RLS). The bro
    - `SOURCE_WATCH_CRON_SECRET`: a unique random secret used only by the scheduled job.
    - `OPENAI_API_KEY`: optional; only used to summarize source changes. Without it, hash/status monitoring still works.
    - `OPENAI_MODEL`: optional model name, default `gpt-4.1-mini`.
-7. Use the signed-in administrator's **Import USAspending** action to retrieve a first batch of federal award recipients for the 14-state Atlantic corridor. Records are stored as `needs_review` with linked award IDs, UEIs, agencies, amounts, date ranges, and official source URLs. This is a federal award feed—not a complete contractor directory.\n8. Configure hourly scheduling to call `POST /functions/v1/source-watch` with the `x-cron-secret` header. The repository includes `npm run audit:sources` for a Render Cron Job; set `SUPABASE_URL` and `SOURCE_WATCH_CRON_SECRET` in the cron service's server-side environment.
+7. Use the signed-in administrator's **Import USAspending** action to retrieve a first batch of federal award recipients for the 14-state Atlantic corridor. Records are stored as `needs_review` with linked award IDs, UEIs, agencies, amounts, date ranges, and official source URLs. This is a federal award feed—not a complete contractor directory.
+8. Configure hourly scheduling to call `POST /functions/v1/source-watch` with the `x-cron-secret` header. The repository includes `npm run audit:sources` for a Render Cron Job; set `SUPABASE_URL` and `SOURCE_WATCH_CRON_SECRET` in the cron service's server-side environment.
 9. Set only these public values on the Render static site's Environment settings, then redeploy:
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
@@ -33,4 +34,7 @@ VendorPulse uses Supabase Auth + Postgres with row-level security (RLS). The bro
 
 ## Current limitation
 This repository contains the database migration and Edge Function source code, but they are not live until a Supabase project is connected, the migration and function are deployed, and the Render static site receives the public project URL/anon key at build time. Real vendor records must be sourced and reviewed; the application intentionally ships with no fabricated companies.
-\n## Verification workflow\n\nThe source registry includes a human review action. A source must be reviewed with explanatory notes before hourly polling can be enabled. Vendor verification calls a protected database function and requires at least one human-reviewed source plus a written decision note. Every source-review and vendor-status change is recorded in `verification_events`. USAspending award recipients are imported as `needs_review`, not as verified contractors.\n
+
+## Verification workflow
+
+The source registry includes a human review action. A source must be reviewed with explanatory notes before hourly polling can be enabled. Vendor verification calls a protected database function and requires at least one human-reviewed source plus a written decision note. Every source-review and vendor-status change is recorded in `verification_events`. USAspending award recipients are imported as `needs_review`, not as verified contractors.
