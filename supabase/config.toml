@@ -1,0 +1,4 @@
+project_id = "vendorpulse"
+
+[functions.source-watch]
+verify_jwt = false
