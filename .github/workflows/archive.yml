@@ -1,0 +1,46 @@
+name: Archive vendor pages
+
+# Runs on its own. Each pass saves a fresh Wayback snapshot of every URL in
+# vendors.yaml and appends the result to the observation log, so the archive
+# keeps growing even when nobody is looking at it.
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"   # every six hours
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: archive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Archive every watched URL
+        run: python archive/run.py
+
+      - name: Commit new observations
+        run: |
+          git config user.name  "vendorpulse-archive"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "no new observations"
+          else
+            git commit -m "archive: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            git push
+          fi
