@@ -54,8 +54,8 @@ assert.ok(sourceWatch.includes('SOURCE_WATCH_CRON_SECRET'), 'Scheduled source ch
 assert.ok(!/^VITE_SUPABASE_SERVICE_ROLE_KEY\s*=/m.test(envExample), 'Service-role key must never be exposed as a Vite variable')
 assert.ok(handoff.includes('vendorpulse-a11l.onrender.com'), 'Deployment handoff must use the verified Render hostname')
 
-assert.ok(!/^data\\/\\s*$/m.test(gitignore), 'Archive ledger directory must not be ignored wholesale')
-assert.ok(/^!data\\/observations\\.jsonl$/m.test(gitignore), 'Git must explicitly include the observation ledger')
+assert.ok(!gitignore.split('\\n').some(line => line.trim() === 'data/'), 'Archive ledger directory must not be ignored wholesale')
+assert.ok(gitignore.includes('!data/observations.jsonl'), 'Git must explicitly include the observation ledger')
 assert.ok(archiveWorkflow.includes('cron: "17 */6 * * *"'), 'Archive workflow must run every six hours')
 assert.ok(archiveWorkflow.includes('workflow_dispatch'), 'Archive workflow must support manual runs')
 assert.ok(archiveWorkflow.includes('contents: write'), 'Archive workflow needs contents write permission')
