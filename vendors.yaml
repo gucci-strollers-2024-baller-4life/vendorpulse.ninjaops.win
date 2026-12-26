@@ -1,0 +1,18 @@
+# Vendors to watch. Each entry is polled by the collectors and archived by the
+# megaarchive job on a schedule.
+vendors:
+  - name: github
+    status_url: https://www.githubstatus.com
+    archive:
+      - https://www.githubstatus.com
+      - https://docs.github.com/en/rest
+  - name: stripe
+    status_url: https://status.stripe.com
+    archive:
+      - https://status.stripe.com
+      - https://stripe.com/docs/upgrades
+  - name: vercel
+    status_url: https://www.vercel-status.com
+    archive:
+      - https://www.vercel-status.com
+      - https://vercel.com/docs
